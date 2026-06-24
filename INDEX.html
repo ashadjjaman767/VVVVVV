@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>স্মার্ট অনুসন্ধান পোর্টাল - PDF Voter Search</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+  if (window['pdfjsLib']) { 
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  }
+</script>
+<style>
+  :root { --blue:#1e88e5; --light-blue:#e8f4ff; --border:#dfe3e8; --text:#2d3748; --green:#00a884; --bg:#f9fafb; --card-bg:#fff; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'SolaimanLipi', 'Noto Sans Bengali', 'Kalpurush', Arial, sans-serif;background:var(--bg);color:var(--text);line-height:1.6;transition:background 0.3s,color 0.3s;text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;}
+  body.dark{--bg:#1a202c;--card-bg:#2d3748;--text:#e2e8f0;--border:#4a5568;--light-blue:#2d3748}
+  .container{max-width:1180px;margin:0 auto;padding:24px 16px}
+  .info-box{background:var(--light-blue);border-left:4px solid var(--blue);border-radius:8px;padding:16px 20px;margin-bottom:24px;display:flex;gap:12px}
+  .info-box .icon{flex-shrink:0;width:24px;height:24px;background:var(--blue);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:14px;margin-top:2px}
+  .info-box h4{font-size:16px;margin-bottom:6px}
+  .info-box p{font-size:13.5px;color:var(--text);opacity:0.8}
+  h1{font-size:26px;color:#1a4a7a;display:flex;align-items:center;gap:10px;margin-bottom:4px}
+  body.dark h1{color:#90cdf4}
+  .fund{font-size:14px;color:var(--text);opacity:0.7;margin-bottom:18px}
+  .fund b{color:#00a661}
+  .card{background:var(--card-bg);border:1px solid var(--border);border-radius:14px;padding:22px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  @media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:520px){.grid{grid-template-columns:1fr}}
+  label{display:block;font-size:13px;color:var(--text);opacity:0.7;margin-bottom:6px;font-weight:500}
+  select, input[type=text], input[type=file]{width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:8px;font-size:14px;background:var(--card-bg);color:var(--text);font-family:inherit}
+  select:focus, input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(30,136,229,.15)}
+  select option{background:var(--card-bg);color:var(--text)}
+  .search-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:18px}
+  @media(max-width:1100px){.search-grid{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:640px){.search-grid{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:400px){.search-grid{grid-template-columns:1fr}}
+  .search-field{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px 14px;transition:all .2s}
+  .search-field:focus-within{border-color:var(--blue);background:var(--card-bg);box-shadow:0 0 0 3px rgba(30,136,229,.1)}
+  .search-field label{font-size:12.5px;color:var(--blue);margin-bottom:4px;display:flex;align-items:center;gap:5px}
+  .search-field label .icon{font-size:14px}
+  .search-field input{border:none;background:transparent;padding:6px 0;font-size:14px;width:100%;outline:none;color:var(--text)}
+  .search-field input::placeholder{color:var(--text);opacity:0.4;font-size:13px}
+  .search-actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;align-items:center}
+  button{padding:11px 18px;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;transition:all 0.2s}
+  .btn-primary{background:var(--blue);color:#fff}
+  .btn-primary:hover{filter:brightness(0.9)}
+  .btn-secondary{background:var(--border);color:var(--text)}
+  .btn-secondary:hover{filter:brightness(0.9)}
+  .btn-green{background:#00a661;color:#fff}
+  .btn-green:hover{filter:brightness(0.9)}
+  .btn-outline{background:transparent;border:1px solid var(--border);color:var(--text)}
+  .btn-outline:hover{background:var(--border)}
+  button:disabled{opacity:.6;cursor:not-allowed}
+  .results{margin-top:24px}
+  .result-item{border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:12px;background:var(--card-bg)}
+  .result-item h3{font-size:15px;margin-bottom:4px;color:var(--text)}
+  .meta{font-size:12.5px;color:var(--text);opacity:0.6;margin-bottom:6px}
+  .snippet{font-size:14px;background:var(--bg);padding:10px 12px;border-radius:6px;white-space:pre-wrap;color:var(--text);font-family:'SolaimanLipi','Noto Sans Bengali',sans-serif; letter-spacing: 0.3px;}
+  mark{background:#fef08a;padding:0 2px;color:#000;border-radius:2px;}
+  body.dark mark{background:#d69e2e;color:#fff}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+  .pill{font-size:12px;background:var(--light-blue);color:var(--blue);padding:4px 10px;border-radius:999px}
+  .upload-panel{margin-top:24px;border-top:1px dashed var(--border);padding-top:20px}
+  .upload-box{border:2px dashed var(--border);background:var(--bg);border-radius:12px;padding:18px}
+  .flex-row{display:flex;gap:12px;flex-wrap:wrap}
+  .flex-row > div{flex:1;min-width:180px}
+  .tag{font-size:11px;background:#e6f7ee;color:#047857;padding:2px 8px;border-radius:999px;margin-right:4px}
+  body.dark .tag{background:#276749;color:#68d391}
+  .library-list{max-height:320px;overflow:auto;border:1px solid var(--border);border-radius:10px;margin-top:12px}
+  .library-item{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--border);font-size:13px;color:var(--text)}
+  .library-item:last-child{border-bottom:none}
+  .small{font-size:12px;color:var(--text);opacity:0.6}
+  .stat{display:inline-block;margin-right:14px;font-size:13px;color:var(--text)}
+  .spinner{border:3px solid var(--border);border-top:3px solid var(--blue);border-radius:50%;width:18px;height:18px;animation:spin 1s linear infinite;display:inline-block;vertical-align:middle;margin-right:6px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .footer{margin-top:30px;font-size:12px;color:var(--text);opacity:0.5;text-align:center}
+  .search-summary{padding:10px 14px;background:var(--light-blue);border-radius:8px;font-size:13px;color:var(--blue);margin-top:10px;display:none}
+  .toast-container{position:fixed;top:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:10px}
+  .toast{padding:12px 20px;border-radius:8px;color:#fff;font-size:14px;animation:slideIn 0.3s ease;box-shadow:0 4px 12px rgba(0,0,0,.15);max-width:400px}
+  .toast-success{background:#00a884}
+  .toast-error{background:#e53e3e}
+  .toast-info{background:#3182ce}
+  .toast-warning{background:#d69e2e}
+  @keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+  .dark-toggle{position:fixed;top:20px;right:20px;background:var(--card-bg);border:1px solid var(--border);border-radius:50%;width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:20px;z-index:1000;color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,.1)}
+  .dark-toggle:hover{transform:scale(1.1)}
+  .export-import{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+  .progress-bar{height:4px;background:var(--border);border-radius:4px;overflow:hidden;margin-top:8px}
+  .progress-bar .fill{height:100%;background:var(--blue);transition:width 0.3s;width:0%}
+  .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600}
+  .badge-blue{background:var(--light-blue);color:var(--blue)}
+  .badge-green{background:#e6f7ee;color:#047857}
+  .ocr-notice{background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:12px 16px;margin:8px 0;font-size:13px;color:#92400e}
+  body.dark .ocr-notice{background:#2d3748;border-color:#d69e2e;color:#f6ad55}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="dark-toggle" id="darkToggle" title="ডার্ক মোড টগল">🌙</div>
+  <div class="toast-container" id="toastContainer"></div>
+
+  <div class="info-box">
+    <div class="icon">i</div>
+    <div>
+      <h4>প্রয়োজনীয় তথ্য ও শর্তাবলী</h4>
+      <p>এই পোর্টালটি সম্পূর্ণ অফলাইন। আপনার ৬৪ জেলার PDF ফাইল একবার আপলোড করলে ব্রাউজারের IndexedDB তে স্থায়ীভাবে সেভ থাকবে। নিচে আলাদা আলাদা ফিল্ডে <b>নাম, পিতার নাম, মাতার নাম, ভোটার নং ও জন্ম তারিখ</b> লিখে সার্চ করতে পারবেন।</p>
+    </div>
+  </div>
+
+  <h1><span>🗄️</span> স্মার্ট অনুসন্ধান পোর্টাল</h1>
+  <div class="fund">লাইব্রেরিতে মোট PDF: <b id="fundCount">0</b> টি &nbsp; | &nbsp; মোট পৃষ্ঠা ইনডেক্স: <b id="pageCount">0</b></div>
+
+  <div class="ocr-notice" id="ocrNotice">
+    ⚠️ <b>গুরুত্বপূর্ণ:</b> কিছু স্ক্যান করা ছবিতে টেক্সট না থাকলে সাধারণ ইনডেক্সে কাজ করবে না। সেক্ষেত্রে নিচে থাকা <b>"OCR (Tesseract) দিয়ে এক্সট্রাক্ট"</b> বাটনটি ব্যবহার করুন।
+  </div>
+
+  <div class="card">
+    <div class="grid" id="filterGrid">
+      <div><label>বিভাগ নির্বাচন</label><select id="f_division"><option value="">বিভাগ নির্বাচন করুন</option></select></div>
+      <div><label>জেলা নির্বাচন</label><select id="f_district"><option value="">নির্বাচন করুন</option></select></div>
+      <div><label>আসন নির্বাচন</label><select id="f_seat"><option value="">নির্বাচন করুন</option></select></div>
+      <div><label>উপজেলা</label><select id="f_upazila"><option value="">নির্বাচন করুন</option></select></div>
+      <div><label>সিটি</label><select id="f_city"><option value="">নির্বাচন করুন</option></select></div>
+      <div><label>ইউনিয়ন</label><select id="f_union"><option value="">নির্বাচন করুন</option></select></div>
+      <div><label>ওয়ার্ড</label><select id="f_ward"><option value="">নির্বাচন করুন</option></select></div>
+      <div><label>ভোট কেন্দ্র</label><select id="f_center"><option value="">কেন্দ্র বেছে নিন</option></select></div>
+    </div>
+
+    <div class="search-grid">
+      <div class="search-field"><label><span class="icon">👤</span> নাম</label><input type="text" id="s_name" placeholder="ভোটারের নাম লিখুন..."></div>
+      <div class="search-field"><label><span class="icon">👨</span> পিতার নাম</label><input type="text" id="s_father" placeholder="পিতার নাম লিখুন..."></div>
+      <div class="search-field"><label><span class="icon">👩</span> মাতার নাম</label><input type="text" id="s_mother" placeholder="মাতার নাম লিখুন..."></div>
+      <div class="search-field"><label><span class="icon">🆔</span> ভোটার নং</label><input type="text" id="s_voter" placeholder="ভোটার নম্বর লিখুন..."></div>
+      <div class="search-field"><label><span class="icon">🎂</span> জন্ম তারিখ</label><input type="text" id="s_dob" placeholder="যেমন: ১৫ মার্চ ১৯৯০"></div>
+    </div>
+
+    <div class="search-actions">
+      <button class="btn-primary" id="searchBtn">🔍 অনুসন্ধান করুন</button>
+      <button class="btn-outline" id="resetBtn">↻ রিসেট</button>
+      <span class="stat" id="resultStat"></span>
+      <span class="pill" id="activeFilters"></span>
+      <button class="btn-outline" id="exportResultBtn" style="padding:6px 12px;font-size:12px">📥 CSV</button>
+    </div>
+
+    <div class="search-summary" id="searchSummary"></div>
+    <div class="progress-bar" id="progressBar"><div class="fill" id="progressFill"></div></div>
+
+    <div class="results" id="results"></div>
+
+    <div class="upload-panel">
+      <h3 style="font-size:16px;margin-bottom:10px">📤 PDF লাইব্রেরি - একবার আপলোড, চিরকাল ব্যবহার</h3>
+      <div class="upload-box">
+        <p class="small" style="margin-bottom:10px">১. প্রথমে নিচে লোকেশন সিলেক্ট করুন, ২. তারপর PDF ফাইলগুলো সিলেক্ট করুন। একসাথে একাধিক ফাইলও আপলোড করতে পারবেন।</p>
+        <div class="flex-row" style="margin-bottom:12px">
+          <div><label>বিভাগ</label><select id="u_division"><option value="">বিভাগ নির্বাচন করুন</option></select></div>
+          <div><label>জেলা</label><select id="u_district"><option value="">নির্বাচন করুন</option></select></div>
+          <div><label>আসন</label><input type="text" id="u_seat" placeholder="যেমন: ঢাকা-১০"></div>
+          <div><label>উপজেলা</label><input type="text" id="u_upazila" placeholder="উপজেলা"></div>
+        </div>
+        <div class="flex-row" style="margin-bottom:12px">
+          <div><label>সিটি</label><input type="text" id="u_city" placeholder="সিটি কর্পোরেশন"></div>
+          <div><label>ইউনিয়ন</label><input type="text" id="u_union" placeholder="ইউনিয়ন"></div>
+          <div><label>ওয়ার্ড</label><input type="text" id="u_ward" placeholder="ওয়ার্ড নং"></div>
+          <div><label>ভোট কেন্দ্র</label><input type="text" id="u_center" placeholder="কেন্দ্রের নাম"></div>
+        </div>
+        <input type="file" id="pdfFiles" accept="application/pdf" multiple style="margin-bottom:12px">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <button class="btn-green" id="uploadBtn">ইনডেক্স করে সেভ করুন</button>
+          <button class="btn-secondary" id="ocrBtn">🧠 OCR (Tesseract) দিয়ে এক্সট্রাক্ট</button>
+          <span id="uploadStatus" class="small" style="margin-left:10px"></span>
+        </div>
+      </div>
+
+      <div class="export-import">
+        <button class="btn-secondary" id="exportBtn">📦 Backup Export</button>
+        <input type="file" id="importFile" accept=".json" style="display:none">
+        <button class="btn-secondary" id="importBtn">📂 Backup Import</button>
+        <button class="btn-danger" id="clearBtn">🗑️ সব PDF মুছুন</button>
+      </div>
+
+      <div class="library-list" id="libraryList"><div style="padding:14px;color:var(--text);opacity:0.5">কোনো PDF এখনো আপলোড হয়নি</div></div>
+    </div>
+  </div>
+
+  <div class="footer">PDF Voter Search Portal – 100% Offline / Local-first. Built for Bangladesh 64 Districts. Data never leaves your computer.</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+<script>
+// ========== Toast System ==========
+function showToast(message, type='info') {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast toast-${type}`;
+  toast.textContent = message;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateX(100%)';
+    setTimeout(() => toast.remove(), 300);
+  }, 3500);
+}
+
+// ========== Dark Mode ==========
+const darkToggle = document.getElementById('darkToggle');
+darkToggle.addEventListener('click', () => {
+  document.body.classList.toggle('dark');
+  darkToggle.textContent = document.body.classList.contains('dark') ? '☀️' : '🌙';
+  localStorage.setItem('darkMode', document.body.classList.contains('dark'));
+});
+if(localStorage.getItem('darkMode') === 'true') {
+  document.body.classList.add('dark');
+  darkToggle.textContent = '☀️';
+}
+
+// ========== Bangladesh Data ==========
+const BD_DIVISIONS = {
+  "ঢাকা":["ঢাকা","গাজীপুর","নারায়ণগঞ্জ","টাঙ্গাইল","কিশোরগঞ্জ","মানিকগঞ্জ","মুন্সিগঞ্জ","নরসিংদী","ফরিদপুর","গোপালগঞ্জ","মাদারীপুর","রাজবাড়ী","শরীয়তপুর"],
+  "চট্টগ্রাম":["চট্টগ্রাম","কক্সবাজার","কুমিল্লা","ব্রাহ্মণবাড়িয়া","চাঁদপুর","নোয়াখালী","লক্ষ্মীপুর","ফেনী","খাগড়াছড়ি","রাঙ্গামাটি","বান্দরবান"],
+  "রাজশাহী":["রাজশাহী","নাটোর","নওগাঁ","বগুড়া","জয়পুরহাট","চাঁপাইনবাবগঞ্জ","পাবনা","সিরাজগঞ্জ"],
+  "খুলনা":["খুলনা","বাগেরহাট","সাতক্ষীরা","যশোর","ঝিনাইদহ","কুষ্টিয়া","চুয়াডাঙ্গা","মাগুরা","মেহেরপুর","নড়াইল"],
+  "বরিশাল":["বরিশাল","পটুয়াখালী","ভোলা","পিরোজপুর","ঝালকাঠি","বরগুনা"],
+  "সিলেট":["সিলেট","মৌলভীবাজার","হবিগঞ্জ","সুনামগঞ্জ"],
+  "রংপুর":["রংপুর","দিনাজপুর","গাইবান্ধা","কুড়িগ্রাম","লালমনিরহাট","নীলফামারী","পঞ্চগড়","ঠাকুরগাঁও"],
+  "ময়মনসিংহ":["ময়মনসিংহ","জামালপুর","শেরপুর","নেত্রকোণা"]
+};
+
+// ========== IndexedDB ==========
+let DB;
+function openDB(){
+  return new Promise((res,rej)=>{
+    const r = indexedDB.open('PdfVoterDB',3);
+    r.onupgradeneeded = e=>{
+      const db = e.target.result;
+      if(!db.objectStoreNames.contains('files')){
+        const store = db.createObjectStore('files',{keyPath:'id',autoIncrement:true});
+        ['division','district','seat','upazila','city','union','ward','center'].forEach(idx=>{
+          store.createIndex(idx,idx,{unique:false});
+        });
+      }
+    };
+    r.onsuccess = e=>{ DB=e.target.result; res(); };
+    r.onerror = e=> rej(e.target.error);
+  });
+}
+
+function idb_getAll(){
+  return new Promise((res,rej)=>{
+    if(!DB) { res([]); return; }
+    const t = DB.transaction('files','readonly');
+    const store = t.objectStore('files');
+    const all = [];
+    store.openCursor().onsuccess = e=>{
+      const c = e.target.result;
+      if(c){ all.push(c.value); c.continue(); }
+      else res(all);
+    };
+    t.onerror = e=> rej(e.target.error);
+  });
+}
+
+function idb_add(record){
+  return new Promise((res,rej)=>{
+    const t = DB.transaction('files','readwrite');
+    t.objectStore('files').add(record);
+    t.oncomplete = ()=> res();
+    t.onerror = e=> rej(e.target.error);
+  });
+}
+
+function idb_delete(id){
+  return new Promise((res,rej)=>{
+    const t = DB.transaction('files','readwrite');
+    t.objectStore('files').delete(id);
+    t.oncomplete = ()=> res();
+    t.onerror = e=> rej(e.target.error);
+  });
+}
+
+function idb_clear(){
+  return new Promise((res,rej)=>{
+    const t = DB.transaction('files','readwrite');
+    t.objectStore('files').clear();
+    t.oncomplete = ()=> res();
+    t.onerror = e=> rej(e.target.error);
+  });
+}
+
+// ========== Bangla Text Normalizer ==========
+function normalizeBangla(text) {
+  if (!text) return '';
+  
+  let fixedText = text
+    .replace(/[\x00-\x1F\x7F-\x9F]/g, '')
+    .replace(/Ïভাটার/g, 'ভোটার')
+    .replace(/িপতা/g, 'পিতা')
+    .replace(/িঠকানা/g, 'ঠিকানা')
+    .replace(/িমাত/g, 'মাতা')
+    .replace(/িমাতা/g, 'মাতা')
+    .replace(/Ïমাঃ/g, 'মোঃ')
+    .replace(/Ïমাসাঃ/g, 'মোসাঃ')
+    .replace(/জĥ/g, 'জন্ম')
+    .replace(/তািরখ/g, 'তারিখ')
+    .replace(/িদনমজুর/g, 'দিনমজুর')
+    .replace(/চঁাপাইনবাবগý/g, 'চাঁপাইনবাবগঞ্জ')
+    .replace(/চঁাপাই/g, 'চাঁপাই')
+    .replace(/Ïভালাহাট/g, 'ভোলাহাট')
+    .replace(/ভোলাহাটý/g, 'ভোলাহাট')
+    .replace(/ĺুর/g, 'দ্দুর')
+    .replace(/িৈত/g, 'ৈ')
+    .replace(/িভ/g, 'ভি');
+
+  return fixedText.replace(/\s+/g, ' ').trim();
+}
+
+function makeBanglaRegex(keyword) {
+  const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return escaped.split('').map(char => char + '\\s*').join('');
+}
+
+// ========== PDF Text Extraction ==========
+async function extractPdfText(file, useOCR = false){
+  if(useOCR){
+    return await extractWithOCR(file);
+  }
+  
+  const buf = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({data: buf}).promise;
+  const pages = [];
+  for(let i=1; i<=pdf.numPages; i++){
+    const page = await pdf.getPage(i);
+    const tc = await page.getTextContent();
+    let text = tc.items.map(it => it.str || '').join(' ');
+    text = normalizeBangla(text);
+    pages.push({page:i, text});
+  }
+  return {pageCount: pdf.numPages, pages};
+}
+
+// ========== OCR Engine ==========
+async function extractWithOCR(file, pageNum = null) {
+  try {
+    const buf = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({data: buf}).promise;
+    const totalPages = pdf.numPages;
+    const pagesToProcess = pageNum ? [pageNum] : Array.from({length: totalPages}, (_, i) => i + 1);
+    const ocrResults = [];
+    
+    for(const pNum of pagesToProcess){
+      const page = await pdf.getPage(pNum);
+      const viewport = page.getViewport({scale: 2.0});
+      const canvas = document.createElement('canvas');
+      const context = canvas.getContext('2d');
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      
+      await page.render({canvasContext: context, viewport: viewport}).promise;
+      const imageData = canvas.toDataURL('image/png');
+      
+      const result = await Tesseract.recognize(imageData, 'ben');
+      const text = normalizeBangla(result.data.text || '');
+      ocrResults.push({page: pNum, text: text});
+      canvas.remove();
+    }
+    
+    if(pageNum){
+      const result = ocrResults.find(r => r.page === pageNum);
+      return result ? result.text : '';
+    }
+    return {pageCount: totalPages, pages: ocrResults};
+  } catch(e) {
+    console.error('OCR Error:', e);
+    throw new Error('OCR failed: ' + e.message);
+  }
+}
+
+// ========== Helper Functions ==========
+function esc(s){ 
+  if(!s) return '';
+  return (''+s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); 
+}
+
+function fillSelect(el, options, placeholder){
+  if(!el) return;
+  el.innerHTML = `<option value="">${placeholder}</option>` + options.map(o=>`<option value="${o}">${esc(o)}</option>`).join('');
+}
+
+function populateDivisionSelects(){
+  const divs = Object.keys(BD_DIVISIONS);
+  fillSelect(document.getElementById('f_division'), divs, 'বিভাগ নির্বাচন করুন');
+  fillSelect(document.getElementById('u_division'), divs, 'বিভাগ নির্বাচন করুন');
+}
+
+function bindCascading(){
+  // সার্চ প্যানেল বিভাগ চেঞ্জ লজিক
+  document.getElementById('f_division').addEventListener('change', function(){
+    const div = this.value;
+    const dists = div ? BD_DIVISIONS[div] : [];
+    fillSelect(document.getElementById('f_district'), dists, 'নির্বাচন করুন');
+    ['f_seat','f_upazila','f_city','f_union','f_ward','f_center'].forEach(id=>{
+      const el = document.getElementById(id);
+      if(el) el.innerHTML = `<option value="">${id==='f_center'?'কেন্দ্র বেছে নিন':'নির্বাচন করুন'}</option>`;
+    });
+    refreshFilterOptions();
+  });
+
+  // আপলোড প্যানেল বিভাগ চেঞ্জ লজিক
+  document.getElementById('u_division').addEventListener('change', function(){
+    const div = this.value;
+    const dists = div ? BD_DIVISIONS[div] : [];
+    fillSelect(document.getElementById('u_district'), dists, 'নির্বাচন করুন');
+  });
+
+  document.getElementById('f_district').addEventListener('change', refreshFilterOptions);
+  ['f_seat','f_upazila','f_city','f_union','f_ward','f_center'].forEach(id=>{
+    document.getElementById(id).addEventListener('change', refreshFilterOptions);
+  });
+}
+
+// ========== Fixed Dynamic Filter Populate Logic ==========
+async function refreshFilterOptions(){
+  const all = await idb_getAll();
+  
+  const filters = {
+    division: document.getElementById('f_division').value,
+    district: document.getElementById('f_district').value,
+    seat: document.getElementById('f_seat').value,
+    upazila: document.getElementById('f_upazila').value,
+    city: document.getElementById('f_city').value,
+    union: document.getElementById('f_union').value,
+    ward: document.getElementById('f_ward').value,
+  };
+
+  // লাইব্রেরি খালি থাকলেও যেন বিভাগ ও জেলা ড্রপডাউন বন্ধ না হয়
+  if(all.length === 0) {
+    return; 
+  }
+
+  let filtered = all;
+  for(const [k,v] of Object.entries(filters)){ 
+    if(v) filtered = filtered.filter(r=>r[k]===v); 
+  }
+
+  const uniq = (key)=> [...new Set(filtered.map(r=>r[key]).filter(Boolean))].sort();
+  const map = {seat:'f_seat', upazila:'f_upazila', city:'f_city', union:'f_union', ward:'f_ward', center:'f_center'};
+  
+  for(const [k, selId] of Object.entries(map)){
+    const el = document.getElementById(selId);
+    if(!el) continue;
+    const currentVal = el.value;
+    const opts = uniq(k);
+    const defaultText = k === 'center' ? 'কেন্দ্র বেছে নিন' : 'নির্বাচন করুন';
+    el.innerHTML = `<option value="">${defaultText}</option>` + opts.map(o=>`<option value="${o}" ${o===currentVal?'selected':''}>${esc(o)}</option>`).join('');
+  }
+}
+
+window.openPdf = async function(id){
+  const all = await idb_getAll();
+  const r = all.find(x=>x.id===id);
+  if(!r) return;
+  const url = URL.createObjectURL(r.fileBlob);
+  window.open(url, '_blank');
+  setTimeout(()=>URL.revokeObjectURL(url), 60000);
+};
+
+window.deletePdf = async function(id){
+  if(!confirm('এই PDF টি লাইব্রেরি থেকে মুছে ফেলবেন?')) return;
+  await idb_delete(id);
+  refreshLibrary();
+  search();
+  showToast('PDF মুছে ফেলা হয়েছে', 'success');
+};
+
+async function refreshLibrary(){
+  const all = await idb_getAll();
+  document.getElementById('fundCount').textContent = all.length;
+  const totalPages = all.reduce((s,r)=>s+(r.pageCount||0),0);
+  document.getElementById('pageCount').textContent = totalPages;
+  const list = document.getElementById('libraryList');
+  if(all.length===0){ 
+    list.innerHTML = '<div style="padding:14px;color:var(--text);opacity:0.5">কোনো PDF এখনো আপলোড হয়নি</div>'; 
+  }
+  else {
+    list.innerHTML = all.map(r=>`
+      <div class="library-item">
+        <div><b>${esc(r.fileName)}</b><br><span class="small">${[r.division,r.district,r.seat,r.upazila,r.city,r.union,r.ward,r.center].filter(Boolean).join(' › ')} · ${r.pageCount} পৃষ্ঠা</span></div>
+        <div>
+          <button onclick="openPdf(${r.id})" class="btn-secondary" style="padding:6px 10px;font-size:12px">📂 খুলুন</button>
+          <button onclick="deletePdf(${r.id})" style="padding:6px 10px;font-size:12px;background:#fff;color:#c00;border:1px solid #f0c0c0;border-radius:6px;cursor:pointer">🗑️</button>
+        </div>
+      </div>
+    `).join('');
+  }
+  await refreshFilterOptions();
+}
+
+function debounce(fn, delay=500) {
+  let timer;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), delay);
+  };
+}
+
+// ========== Search Function ==========
+async function search(){
+  const s_name = document.getElementById('s_name').value.trim();
+  const s_father = document.getElementById('s_father').value.trim();
+  const s_mother = document.getElementById('s_mother').value.trim();
+  const s_voter = document.getElementById('s_voter').value.trim();
+  const s_dob = document.getElementById('s_dob').value.trim();
+
+  const f = {
+    division: document.getElementById('f_division').value,
+    district: document.getElementById('f_district').value,
+    seat: document.getElementById('f_seat').value,
+    upazila: document.getElementById('f_upazila').value,
+    city: document.getElementById('f_city').value,
+    union: document.getElementById('f_union').value,
+    ward: document.getElementById('f_ward').value,
+    center: document.getElementById('f_center').value,
+  };
+
+  const all = await idb_getAll();
+  let filtered = all.filter(r => Object.entries(f).every(([k,v])=> !v || r[k]===v));
+
+  const resultsEl = document.getElementById('results');
+  const searchSummary = document.getElementById('searchSummary');
+  const progressFill = document.getElementById('progressFill');
+
+  const hasAnySearch = s_name || s_father || s_mother || s_voter || s_dob;
+  const hasAnyFilter = Object.values(f).some(v=>v);
+
+  if(!hasAnySearch && !hasAnyFilter){
+    resultsEl.innerHTML = '<div class="small">📍 ফিল্টার সিলেক্ট করুন অথবা উপরের সার্চ বক্সগুলোর যেকোনো একটিতে তথ্য লিখুন।</div>';
+    document.getElementById('resultStat').textContent = '';
+    searchSummary.style.display = 'none';
+    progressFill.style.width = '0%';
+    return;
+  }
+
+  const searchFields = [];
+  if(s_name) searchFields.push({label:'নাম', keyword: s_name, regex: new RegExp(makeBanglaRegex(s_name), 'i')});
+  if(s_father) searchFields.push({label:'পিতার নাম', keyword: s_father, regex: new RegExp(makeBanglaRegex(s_father), 'i')});
+  if(s_mother) searchFields.push({label:'মাতার নাম', keyword: s_mother, regex: new RegExp(makeBanglaRegex(s_mother), 'i')});
+  if(s_voter) searchFields.push({label:'ভোটার নং', keyword: s_voter, regex: new RegExp(makeBanglaRegex(s_voter), 'i')});
+  if(s_dob) searchFields.push({label:'জন্ম তারিখ', keyword: s_dob, regex: new RegExp(makeBanglaRegex(s_dob), 'i')});
+
+  if(searchFields.length > 0){
+    searchSummary.style.display = 'block';
+    searchSummary.innerHTML = `🔎 অনুসন্ধান: ${searchFields.map(sf=>`<strong>${sf.label}</strong>: "${esc(sf.keyword)}"`).join(' <span style="color:var(--text);opacity:0.4">|</span> ')}`;
+  } else {
+    searchSummary.style.display = 'none';
+  }
+
+  const hits = [];
+  let processed = 0;
+  const total = filtered.length;
+
+  for(const r of filtered){
+    if(!hasAnySearch){
+      hits.push({r, page:1, snippet:'(লোকেশন ফিল্টার ম্যাচ)', matchedField:''});
+      processed++;
+      progressFill.style.width = `${(processed/total)*100}%`;
+      continue;
+    }
+
+    for(const p of r.pages||[]){
+      let allMatch = true;
+      let firstMatchIdx = -1;
+
+      for(const sf of searchFields){
+        const match = p.text.match(sf.regex);
+        if(!match){ 
+          allMatch = false; 
+          break; 
+        }
+        if(firstMatchIdx === -1) firstMatchIdx = match.index;
+      }
+
+      if(allMatch && firstMatchIdx >= 0){
+        const start = Math.max(0, firstMatchIdx - 80);
+        const snippet = p.text.substring(start, firstMatchIdx + 240);
+        const matchedLabels = searchFields.map(sf=>sf.label).join(', ');
+        hits.push({r, page:p.page, snippet, matchedField: matchedLabels});
+        if(hits.length>400) break;
+      }
+    }
+    processed++;
+    progressFill.style.width = `${(processed/total)*100}%`;
+    if(hits.length>400) break;
+  }
+
+  document.getElementById('resultStat').textContent = `${hits.length} টি ফলাফল · ${filtered.length} টি PDF স্ক্যান`;
+  document.getElementById('activeFilters').textContent = Object.values(f).filter(Boolean).join(' | ') || 'সব লোকেশন';
+
+  if(hits.length===0){
+    resultsEl.innerHTML = '<div class="small">😕 কোনো ফলাফল পাওয়া যায়নি। বানান পরিবর্তন করে অথবা "OCR বাটন" ব্যবহার করে পুনরায় চেষ্টা করুন।</div>';
+    return;
+  }
+
+  const formatVoterSnippet = (text, fields) => {
+    if (!text) return '(ফিল্টার ম্যাচ)';
+    
+    let html = esc(text);
+    fields.forEach(sf => {
+      const regexStr = makeBanglaRegex(sf.keyword);
+      const re = new RegExp(`(${regexStr})`, 'gi');
+      html = html.replace(re, '<mark>$1</mark>');
+    });
+
+    html = html
+      .replace(/(\d{4}\.\s*নাম\s*:|নম্বর\s*:|নাম\s*:)/g, '<br><span style="color:#2d3748; font-weight:600;">$1</span> ')
+      .replace(/(ভোটার নং\s*:)/g, '<br><span style="color:#2d3748; font-weight:600;">$1</span> ')
+      .replace(/(পিতা\s*:)/g, '<br><span style="color:#2d3748; font-weight:600;">$1</span> ')
+      .replace(/(মাতা\s*:)/g, '<br><span style="color:#2d3748; font-weight:600;">$1</span> ')
+      .replace(/(পেশা\s*:)/g, '<br><span style="color:#2d3748; font-weight:600;">$1</span> ')
+      .replace(/(জন্ম তারিখ\s*:)/g, ' &nbsp;|&nbsp; <span style="color:#2d3748; font-weight:600;">$1</span> ')
+      .replace(/(ঠিকানা\s*:)/g, '<br><span style="color:#2d3748; font-weight:600;">$1</span> ');
+
+    if(html.startsWith('<br>')) { html = html.substring(4); }
+    return html;
+  };
+
+  resultsEl.innerHTML = hits.map(h=>`
+    <div class="result-item" style="line-height: 1.8; padding: 18px; border-left: 5px solid var(--blue); margin-bottom:15px; box-shadow:0 2px 5px rgba(0,0,0,0.05);">
+      <h3 style="font-size:14px; margin-bottom:8px; border-bottom:1px solid var(--border); padding-bottom:6px; color:var(--blue); font-weight:600;">
+        📄 ${esc(h.r.fileName)} — পৃষ্ঠা ${h.page}
+      </h3>
+      <div class="meta" style="margin-bottom: 10px; font-size: 12px; color:#718096;">
+        📍 ${[h.r.division, h.r.district, h.r.seat, h.r.upazila, h.r.city, h.r.union, h.r.ward, h.r.center].filter(Boolean).join(' › ')}
+      </div>
+      
+      <div class="voter-card-info" style="font-size: 14.5px; color:#4a5568; letter-spacing: 0.3px; background:#fafafa; padding:12px; border-radius:6px; border:1px solid #f0f0f0;">
+        ${formatVoterSnippet(h.snippet, searchFields)}
+      </div>
+
+      <div style="margin-top:12px; display:flex; gap:8px; align-items:center; flex-wrap:wrap">
+        <button class="btn-secondary" style="padding:4px 10px; font-size:11px; cursor:pointer;" onclick="openPdf(${h.r.id})">📂 PDF খুলুন</button>
+        <span class="badge badge-blue">পৃষ্ঠা ${h.page}</span>
+        ${h.matchedField ? `<span class="badge badge-green">🔍 মিলেছে: ${h.matchedField}</span>` : ''}
+      </div>
+    </div>
+  `).join('');
+}
+
+// ========== CSV Export ==========
+document.getElementById('exportResultBtn').onclick = async function(){
+  const results = document.querySelectorAll('.result-item');
+  if(!results.length){ showToast('কোনো ফলাফল নেই', 'warning'); return; }
+  
+  let csv = 'ফাইল,লোকেশন,তথ্য\n';
+  results.forEach(el => {
+    const name = el.querySelector('h3')?.textContent?.replace('📄 ','')?.trim() || '';
+    const meta = el.querySelector('.meta')?.textContent?.trim() || '';
+    let info = el.querySelector('.voter-card-info')?.textContent?.trim() || '';
+    info = info.replace(/\s+/g, ' ');
+    csv += `"${name.replace(/"/g, '""')}","${meta.replace(/"/g, '""')}","${info.replace(/"/g, '""')}"\n`;
+  });
+  
+  const blob = new Blob(['\uFEFF' + csv], {type:'text/csv;charset=utf-8;'});
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `voter-results-${new Date().toISOString().slice(0,10)}.csv`;
+  link.click();
+  showToast('CSV ডাউনলোড হয়েছে', 'success');
+};
+
+// ========== Metadata Capture Function ==========
+function getUploadMetadata() {
+  return {
+    division: document.getElementById('u_division').value || '',
+    district: document.getElementById('u_district').value || '',
+    seat: document.getElementById('u_seat').value.trim() || '',
+    upazila: document.getElementById('u_upazila').value.trim() || '',
+    city: document.getElementById('u_city').value.trim() || '',
+    union: document.getElementById('u_union').value.trim() || '',
+    ward: document.getElementById('u_ward').value.trim() || '',
+    center: document.getElementById('u_center').value.trim() || '',
+  };
+}
+
+// ========== Upload Handlers ==========
+document.getElementById('uploadBtn').onclick = async ()=>{
+  const files = document.getElementById('pdfFiles').files;
+  if(!files.length){ showToast('অন্তত ১টি PDF সিলেক্ট করুন', 'warning'); return; }
+  
+  const meta = getUploadMetadata();
+  if(!meta.division || !meta.district){ showToast('বিভাগ এবং জেলা অবশ্যই দিন', 'error'); return; }
+  
+  const status = document.getElementById('uploadStatus');
+  let done = 0;
+  for(const file of files){
+    status.innerHTML = `<span class="spinner"></span> ইনডেক্স হচ্ছে: ${esc(file.name)} (${done+1}/${files.length})`;
+    try{
+      const {pageCount, pages} = await extractPdfText(file, false);
+      await idb_add({...meta, fileName:file.name, fileBlob:file, pageCount, pages, uploadedAt: Date.now()});
+      done++;
+    }catch(e){
+      console.error(e);
+      showToast(`${file.name} - পড়তে সমস্যা: ${e.message}`, 'error');
+    }
+  }
+  status.textContent = `✅ ${done} টি PDF সেভ হয়েছে।`;
+  showToast(`${done} টি PDF সেভ হয়েছে!`, 'success');
+  document.getElementById('pdfFiles').value = '';
+  refreshLibrary();
+};
+
+document.getElementById('ocrBtn').onclick = async ()=>{
+  const files = document.getElementById('pdfFiles').files;
+  if(!files.length){ showToast('কোনো PDF ফাইল সিলেক্ট করা নেই', 'warning'); return; }
+  
+  const meta = getUploadMetadata();
+  if(!meta.division || !meta.district){ showToast('বিভাগ এবং জেলা অবশ্যই সিলেক্ট করুন', 'error'); return; }
+  
+  const status = document.getElementById('uploadStatus');
+  let done = 0;
+  for(const file of files){
+    status.innerHTML = `<span class="spinner"></span> OCR ইঞ্জিন চলছে (সময় লাগবে): ${esc(file.name)} ...`;
+    try{
+      const result = await extractWithOCR(file);
+      if(result && result.pages && result.pages.length > 0){
+        await idb_add({...meta, fileName:file.name, fileBlob:file, pageCount:result.pageCount, pages:result.pages, uploadedAt: Date.now()});
+        done++;
+      }
+    }catch(e){
+      console.error(e);
+      showToast(`${file.name} - OCR সমস্যা: ${e.message}`, 'error');
+    }
+  }
+  status.textContent = `✅ ${done} টি PDF OCR সফলভাবে ইনডেক্স হয়েছে।`;
+  document.getElementById('pdfFiles').value = '';
+  refreshLibrary();
+};
+
+// ========== Backup Operations ==========
+document.getElementById('exportBtn').onclick = async ()=>{
+  const all = await idb_getAll();
+  const metaOnly = all.map(({fileBlob, pages, ...rest})=>rest);
+  const blob = new Blob([JSON.stringify(metaOnly, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `voter-pdf-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  showToast('ব্যাকআপ ডাউনলোড হয়েছে', 'success');
+};
+
+document.getElementById('clearBtn').onclick = async ()=>{
+  if(confirm('সত্যিই সব PDF মুছে ফেলবেন? এটি ফেরানো যাবে না।')){
+    await idb_clear();
+    refreshLibrary();
+    document.getElementById('results').innerHTML='';
+    showToast('সব PDF মুছে ফেলা হয়েছে', 'success');
+  }
+};
+
+document.getElementById('searchBtn').onclick = search;
+const debouncedSearch = debounce(search, 400);
+['s_name','s_father','s_mother','s_voter','s_dob'].forEach(id=>{
+  const el = document.getElementById(id);
+  if(el){
+    el.addEventListener('input', debouncedSearch);
+    el.addEventListener('keydown', e=>{ if(e.key==='Enter') search(); });
+  }
+});
+
+document.getElementById('resetBtn').onclick = ()=>{
+  ['s_name','s_father','s_mother','s_voter','s_dob'].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.value='';
+  });
+  ['f_division','f_district','f_seat','f_upazila','f_city','f_union','f_ward','f_center'].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.value='';
+  });
+  document.getElementById('results').innerHTML = '';
+  document.getElementById('resultStat').textContent = '';
+  document.getElementById('searchSummary').style.display = 'none';
+  document.getElementById('progressFill').style.width = '0%';
+  refreshFilterOptions();
+  showToast('রিসেট করা হয়েছে', 'info');
+};
+
+// ========== Init ==========
+(async ()=>{
+  await openDB();
+  populateDivisionSelects();
+  bindCascading();
+  await refreshLibrary();
+  showToast('🚀 পোর্টাল প্রস্তুত!', 'info');
+})();
+</script>
+</body>
+</html>
